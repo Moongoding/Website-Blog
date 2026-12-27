@@ -12,7 +12,6 @@ Blog & CMS full-stack yang dibangun dengan **Laravel 8**, **Bootstrap 5.3**, dan
 - [Instalasi](#instalasi)
 - [Akun Demo](#akun-demo)
 - [Pengujian](#pengujian)
-- [Showcase GitHub Pages](#showcase-github-pages)
 - [Penulis](#penulis)
 - [Lisensi](#lisensi)
 
@@ -182,16 +181,6 @@ Test mencakup:
 - Seluruh halaman dashboard dan halaman publik utama dapat dirender.
 - Login dengan kredensial valid.
 
-## Showcase GitHub Pages
-
-Halaman portofolio statis tersedia di [`docs/index.html`](docs/index.html) dan dirancang untuk dipublikasikan melalui GitHub Pages (Settings → Pages → Source: branch `main`, folder `/docs`).
-
-- Halaman sepenuhnya mandiri (CSS & JS inline) dengan font dari Google Fonts.
-- Galeri menggunakan gambar di `docs/assets/`:
-  - `home-page.png`
-  - `article-page.png`
-  - `dashboard-page.png`
-- Selama gambar belum tersedia, halaman menampilkan placeholder yang menyebutkan nama file yang dibutuhkan. Lihat [`docs/assets/README.md`](docs/assets/README.md) untuk panduan pengambilan screenshot.
 
 ## Penulis
 
