@@ -16,13 +16,14 @@ class IsAdmin
      */
     public function handle(Request $request, Closure $next)
     {
-        if (auth()->guest()) {
-            abort(403); // Tampilkan error 403 jika pengguna belum login.
+        if (! $request->user()) {
+            return redirect()->route('login');
         }
 
-        if (!auth()->user()->is_admin) {
-            abort(403); // Tampilkan error 403 jika pengguna bukan memiliki ID 1.
+        if (! $request->user()->isAdmin()) {
+            abort(403, 'Halaman ini hanya dapat diakses oleh administrator.');
         }
+
         return $next($request);
     }
 }

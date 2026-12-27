@@ -2,153 +2,127 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Post;
+use App\Http\Requests\StorePostRequest;
+use App\Http\Requests\UpdatePostRequest;
 use App\Models\Category;
-use Illuminate\Support\Str;
+use App\Models\Post;
+use Cviebrock\EloquentSluggable\Services\SlugService;
 use Illuminate\Http\Request;
-use Illuminate\Routing\Controller;
-use \Cviebrock\EloquentSluggable\Services\SlugService;
 use Illuminate\Support\Facades\Storage;
 
 class DashboardPostController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function index()
     {
+        $posts = Post::with(['category', 'author'])
+            ->where('user_id', auth()->id())
+            ->filter(request()->only('search'))
+            ->orderByDesc('created_at')
+            ->paginate(8)
+            ->withQueryString();
+
         return view('dashboard.posts.index', [
-            'posts' => Post::where('user_id', auth()->user()->id)->get(),
-            'title' => 'Article'
+            'title' => 'Artikel Saya',
+            'posts' => $posts,
         ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function create()
     {
         return view('dashboard.posts.create', [
-            'categories' => Category::all(),
-            'title' => 'Create Post'
+            'title' => 'Tulis Artikel',
+            'categories' => Category::orderBy('name')->get(),
         ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
-    public function store(Request $request)
+    public function store(StorePostRequest $request)
     {
-        $ValidatedData = $request->validate([
-            'title' => 'required|max:255',
-            'slug' => 'required|unique:posts',
-            'image' => 'image|file|max: 3072',
-            'category_id' => 'required',
-            'body' => 'required|max: 3072'
-        ]);
-        if ($request->file('image')) {
-            $ValidatedData['image'] = $request->file('image')->store('post-images');
+        $data = $request->validated();
+
+        if ($request->hasFile('image')) {
+            $data['image'] = $request->file('image')->store('post-images', 'public');
         }
 
-        $ValidatedData['user_id'] = auth()->user()->id;
-        $ValidatedData['excerpt'] = Str::limit(strip_tags($request->body), 200, '...');
+        $data['user_id'] = $request->user()->id;
+        if (empty($data['excerpt'] ?? null)) {
+            $data['excerpt'] = Post::makeExcerpt($data['body']);
+        }
 
-        Post::create($ValidatedData);
+        Post::create($data);
 
-        return redirect('dashboard/posts')->with('Success', 'Now post has been added!');
+        return redirect()
+            ->route('dashboard.posts.index')
+            ->with('success', 'Artikel berhasil dibuat.');
     }
 
-    /**
-     * Display the specified resource.
-     *
-     * @param  \App\Models\Post  $post
-     * @return \Illuminate\Http\Response
-     */
     public function show(Post $post)
     {
+        $post->load(['category', 'author']);
+
         return view('dashboard.posts.show', [
-            'post' => $post
+            'title' => 'Detail Artikel',
+            'post' => $post,
         ]);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  \App\Models\Post  $post
-     * @return \Illuminate\Http\Response
-     */
     public function edit(Post $post)
     {
+        $this->authorize('update', $post);
+
         return view('dashboard.posts.edit', [
+            'title' => 'Edit Artikel',
             'post' => $post,
-            'categories' => Category::all(),
-            'title' => 'Edit Post'
+            'categories' => Category::orderBy('name')->get(),
         ]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \App\Models\Post  $post
-     * @return \Illuminate\Http\Response
-     */
-    public function update(Request $request, Post $post)
+    public function update(UpdatePostRequest $request, Post $post)
     {
-        $rules = [
-            'title' => 'required|max:255',
-            'category_id' => 'required',
-            'image' => 'image|file|max: 3072',
-            'body' => 'required'
-        ];
+        $this->authorize('update', $post);
 
-        if ($request->slug != $post->slug) {
-            $rules['slug'] = 'required|unique:posts';
-        }
+        $data = $request->validated();
 
-        $ValidatedData = $request->validate($rules);
-
-        if ($request->file('image')) {
-            if ($request->oldImage) {
-                Storage::delete($request->oldImage);
+        if ($request->hasFile('image')) {
+            if ($post->image) {
+                Storage::disk('public')->delete($post->image);
             }
-            $ValidatedData['image'] = $request->file('image')->store('post-images');
+            $data['image'] = $request->file('image')->store('post-images', 'public');
         }
 
-        $ValidatedData['user_id'] = auth()->user()->id;
-        $ValidatedData['excerpt'] = Str::limit(strip_tags($request->body), 200, '...');
+        if (empty($data['excerpt'] ?? null)) {
+            $data['excerpt'] = Post::makeExcerpt($data['body']);
+        }
 
-        Post::where('id', $post->id)
-            ->update($ValidatedData);
+        $post->update($data);
 
-        return redirect('dashboard/posts')->with('Success', 'Post has been Update!');
+        return redirect()
+            ->route('dashboard.posts.index')
+            ->with('success', 'Artikel berhasil diperbarui.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  \App\Models\Post  $post
-     * @return \Illuminate\Http\Response
-     */
     public function destroy(Post $post)
     {
+        $this->authorize('delete', $post);
+
         if ($post->image) {
-            Storage::delete($post->image);
+            Storage::disk('public')->delete($post->image);
         }
-        Post::destroy($post->id);
-        return redirect('dashboard/posts')->with('Success', 'Post has been deleted');
+
+        $post->delete();
+
+        return redirect()
+            ->route('dashboard.posts.index')
+            ->with('success', 'Artikel berhasil dihapus.');
     }
 
     public function checkSlug(Request $request)
     {
+        $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+        ]);
+
         $slug = SlugService::createSlug(Post::class, 'slug', $request->title);
+
         return response()->json(['slug' => $slug]);
     }
 }

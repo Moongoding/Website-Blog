@@ -1,106 +1,61 @@
 <?php
 
-use App\Models\Post;
-use App\Models\Category;
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\PostController;
-use App\Http\Controllers\LoginController;
-use App\Http\Controllers\RegisterController;
-use App\Http\Controllers\AdminPostController;
 use App\Http\Controllers\AdminCategoryController;
+use App\Http\Controllers\AdminPostController;
+use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DashboardPostController;
-use SebastianBergmann\CodeCoverage\Report\Html\Dashboard;
+use App\Http\Controllers\LoginController;
+use App\Http\Controllers\PageController;
+use App\Http\Controllers\PostController;
+use App\Http\Controllers\RegisterController;
+use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
 | Web Routes
 |--------------------------------------------------------------------------
-|
-| Here is where you can register web routes for your application. These
-| routes are loaded by the RouteServiceProvider within a group which
-| contains the "web" middleware group. Now create something great!
-|
 */
 
+// Public pages
+Route::get('/', [PostController::class, 'index'])->name('home');
+Route::get('/posts', [PostController::class, 'index'])->name('posts.index');
+Route::get('/posts/{post:slug}', [PostController::class, 'show'])->name('posts.show');
+Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
+Route::get('/about', [PageController::class, 'about'])->name('about');
 
-Route::get('/', [PostController::class, 'index']);
-
-Route::get('/about', function () {
-    return view('About', [
-        "title" => "About",
-        "name" => "Krisma",
-        "email" => "krisma@gmail.com",
-        "image" => "img/Formal.jpeg"
-    ]);
+// Authentication
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'index'])->name('login');
+    Route::post('/login', [LoginController::class, 'authenticate'])->name('login.attempt');
+    Route::get('/register', [RegisterController::class, 'index'])->name('register');
+    Route::post('/register', [RegisterController::class, 'store'])->name('register.store');
 });
 
-// Halaman All Post
-Route::get('/posts', [PostController::class, 'index']);
-// Halaman Single post
-Route::get('posts/{post:slug}', [PostController::class, 'show']);
+Route::post('/logout', [LoginController::class, 'logout'])
+    ->middleware('auth')
+    ->name('logout');
 
-Route::get('/categories', function () {
-    return view('categories', [
-        'title' => 'Post Categories',
-        'categories' => Category::all()
-    ]);
-});
+// Dashboard (author + admin)
+Route::middleware('auth')->group(function () {
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-Route::get('/login', [LoginController::class, 'index'])->name('login')->middleware('guest');
-Route::post('/login', [LoginController::class, 'authenticate']);
-Route::post('/logout', [LoginController::class, 'logout']);
+    Route::prefix('dashboard')->name('dashboard.')->group(function () {
+        // Harus didaftarkan sebelum resource agar tidak tertangkap {post}
+        Route::get('posts/checkSlug', [DashboardPostController::class, 'checkSlug'])
+            ->name('posts.checkSlug');
 
-Route::get('/register', [RegisterController::class, 'index'])->middleware('guest');
-Route::post('/register', [RegisterController::class, 'store']);
+        Route::resource('posts', DashboardPostController::class);
+    });
 
-Route::get('dashboard', function () {
-    return view('dashboard.index', [
-        'title' => 'Dashboard',
-        "active" => 'Blog',
-        "posts" => Post::latest()
-            ->with(['category', 'author'])
-            ->filter(request(['search', 'category', 'author']))
-            ->paginate(7)
-            ->withQueryString(),
-    ]);
-})->middleware('auth');
+    // Admin only
+    Route::middleware('admin')->prefix('dashboard')->name('dashboard.')->group(function () {
+        Route::get('categories/checkSlug', [AdminCategoryController::class, 'checkSlug'])
+            ->name('categories.checkSlug');
 
-Route::get('/dashboard/posts/checkSlug', [DashboardPostController::class, 'checkSlug'])->middleware('auth');
-Route::resource('/dashboard/posts', DashboardPostController::class)->middleware('auth');
+        Route::resource('categories', AdminCategoryController::class)->except('show');
 
-Route::get('/dashboard/categories/checkSlug', [AdminCategoryController::class, 'checkSlug'])->middleware('auth');
-Route::resource('/dashboard/categories', AdminCategoryController::class)->except('show')->middleware('admin');
-// Route::delete('/dashboard/categories/{category:slug}', [AdminCategoryController::class, 'destroy'])->name('categories.destroy');
-
-Route::get('/dashboard/allpost', function () {
-    return view('dashboard.allpost.index', [
-        $allPosts = Post::all(), // Mengambil semua post
-        'allPosts' => $allPosts,
-    ]);
-})->middleware('admin');
-
-
-
-
-
-
-// Route::get('/categories/{category:slug}', function (Category $category) {
-//     return view('posts', [
-//         'title' => "Post By Category : $category->name",
-//
-//         'posts' => $category->posts->load('author', 'category'),
-//     ]);
-// });
-// Route::get('/authors/{author:username}', function (User $author) {
-//     return view('posts', [
-//         'title' => "Post By Author : $author->name",
-//         'active' => 'Posts',
-//         'posts' => $author->posts->load('category', 'author'),
-//     ]);
-// });
-
-
-// Dokumentasi
-Route::get('/dokumentasi', function () {
-    return view('welcome');
+        Route::get('allpost', [AdminPostController::class, 'index'])->name('allposts.index');
+        Route::delete('allpost/{post:slug}', [AdminPostController::class, 'destroy'])->name('allposts.destroy');
+    });
 });

@@ -1,48 +1,67 @@
+@extends('layouts.main')
 
-@extends('layout.main')
 @section('container')
-<div class="row justify-content-center">
-    <div class="col-md-5">
-        @if (session()->has('success'))
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            {{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-        @endif
-
-        @if (session()->has('loginError'))
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            {{ session('loginError') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-        @endif
-
-        <main class="form-signin w-100 m-auto serif">
-            <form autocomplete="on" action="/login" method="post">
-                @csrf
-                <img class="mb-4 mx-auto d-block" src="../img/logo.png" alt="" width="72" height="72">
-                <h1 class="h3 mb-3 fw-normal text-center">Please Login</h1>
-
-                <div class="form-floating">
-                    <input type="email" name="email" class="form-control rounded-top @error('email') is-invalid @enderror " id="email" placeholder="email" autofocus required value="{{ old('email') }}">
-                    <label for="email">Email address</label>
-                    @error('email')
-                    <div class="invalid-feedback">
-                        {{ $message }}
+    <section class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-5">
+                <div class="auth-card">
+                    <div class="text-center mb-4">
+                        <span class="auth-icon mb-3"><i class="bi bi-box-arrow-in-right"></i></span>
+                        <h1 class="h3 fw-bold mb-1">Selamat Datang Kembali</h1>
+                        <p class="text-secondary mb-0">Masuk untuk mengelola artikel Anda di dashboard.</p>
                     </div>
-                    @enderror
+
+                    @include('partials.alerts')
+
+                    <form action="{{ route('login.attempt') }}" method="POST" autocomplete="on" novalidate>
+                        @csrf
+
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Email</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-transparent"><i class="bi bi-envelope"></i></span>
+                                <input type="email" name="email" id="email"
+                                    class="form-control @error('email') is-invalid @enderror"
+                                    placeholder="nama@email.com" value="{{ old('email') }}" autofocus required>
+                            </div>
+                            @error('email')
+                                <div class="text-danger small mt-1">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="password" class="form-label">Password</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-transparent"><i class="bi bi-lock"></i></span>
+                                <input type="password" name="password" id="password"
+                                    class="form-control @error('password') is-invalid @enderror"
+                                    placeholder="Masukkan password" required>
+                            </div>
+                            @error('password')
+                                <div class="text-danger small mt-1">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="d-flex align-items-center justify-content-between mb-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="remember" id="remember" value="1" {{ old('remember') ? 'checked' : '' }}>
+                                <label class="form-check-label small" for="remember">Ingat saya</label>
+                            </div>
+                            <a href="{{ route('register') }}" class="small fw-semibold text-decoration-none">Belum punya akun?</a>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 py-2">
+                            Masuk <i class="bi bi-arrow-right ms-1"></i>
+                        </button>
+                    </form>
+
+                    <div class="demo-box mt-4">
+                        <div class="fw-semibold text-body mb-1"><i class="bi bi-info-circle me-1"></i> Akun demo</div>
+                        Admin: <code>{{ config('site.demo.admin.email') }}</code> / <code>{{ config('site.demo.admin.password') }}</code><br>
+                        Author: <code>{{ config('site.demo.author.email') }}</code> / <code>{{ config('site.demo.author.password') }}</code>
+                    </div>
                 </div>
-
-                <div class="form-floating mb-3">
-                    <input type="password" name="password" class="form-control rounded-bottom" id="password" placeholder="Password" required>
-                    <label for="password">Password</label>
-                </div>
-
-
-                <button class="btn btn-primary w-100 py-2" type="submit">Login</button>
-            </form>
-            <small class="d-block mt-3">Not Registered ? <a href="/register">Register Now!</a></small>
-        </main>
-    </div>
-</div>
+            </div>
+        </div>
+    </section>
 @endsection

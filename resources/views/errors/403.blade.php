@@ -1,67 +1,19 @@
-<!DOCTYPE html>
-<html lang="en">
+@extends('layouts.main')
 
-<head>
-    <meta charset="utf-8">
-    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+@section('title', 'Akses Ditolak — ' . config('site.name'))
 
-    <title>Pages Not Found 404</title>
-    <meta content="" name="description">
-    <meta content="" name="keywords">
-
-    <!-- Favicons -->
-    <link href="assets/img/favicon.png" rel="icon">
-    <link href="assets/img/apple-touch-icon.png" rel="apple-touch-icon">
-
-    <!-- Google Fonts -->
-    <link href="https://fonts.gstatic.com" rel="preconnect">
-    <link
-        href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,600,600i,700,700i|Nunito:300,300i,400,400i,600,600i,700,700i|Poppins:300,300i,400,400i,500,500i,600,600i,700,700i"
-        rel="stylesheet">
-
-    <!-- Vendor CSS Files -->
-    <link href="/template/assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
-    <link href="/template/assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
-    <link href="/template/assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
-    <link href="/template/assets/vendor/quill/quill.snow.css" rel="stylesheet">
-    <link href="/template/assets/vendor/quill/quill.bubble.css" rel="stylesheet">
-    <link href="/template/assets/vendor/remixicon/remixicon.css" rel="stylesheet">
-    <link href="/template/assets/vendor/simple-datatables/style.css" rel="stylesheet">
-
-    <!-- Template Main CSS File -->
-    <link href="/template/assets/css/style.css" rel="stylesheet">
-
-</head>
-
-<body>
-
-    <main>
-        <div class="container">
-            <section class="section error-404 min-vh-100 d-flex flex-column align-items-center justify-content-center">
-                <h1>404</h1>
-                <h2>The page you are looking for doesn't exist.</h2>
-                <a class="btn" href="/">Back to home</a>
-            </section>
+@section('container')
+    <section class="container py-5">
+        <div class="toolbar-card text-center mx-auto py-5" style="max-width: 640px;">
+            <div class="display-1 fw-bold gradient-text">403</div>
+            <h1 class="h3 fw-bold mt-2 mb-2">Akses Ditolak</h1>
+            <p class="text-secondary mb-4">{{ $exception->getMessage() ?: 'Anda tidak memiliki izin untuk mengakses halaman ini.' }}</p>
+            <div class="d-flex justify-content-center gap-2 flex-wrap">
+                <a href="{{ route('home') }}" class="btn btn-primary"><i class="bi bi-house me-2"></i>Kembali ke Home</a>
+                @auth
+                    <a href="{{ route('dashboard') }}" class="btn btn-outline-primary">Dashboard</a>
+                @endauth
+            </div>
         </div>
-    </main><!-- End #main -->
-
-
-    <a href="#" class="back-to-top d-flex align-items-center justify-content-center"><i
-            class="bi bi-arrow-up-short"></i></a>
-
-    <!-- Vendor JS Files -->
-    <script src="/template/assets/vendor/apexcharts/apexcharts.min.js"></script>
-    <script src="/template/assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
-    <script src="/template/assets/vendor/chart.js/chart.umd.js"></script>
-    <script src="/template/assets/vendor/echarts/echarts.min.js"></script>
-    <script src="/template/assets/vendor/quill/quill.min.js"></script>
-    <script src="/template/assets/vendor/simple-datatables/simple-datatables.js"></script>
-    <script src="/template/assets/vendor/tinymce/tinymce.min.js"></script>
-    <script src="/template/assets/vendor/php-email-form/validate.js"></script>
-
-    <!-- Template Main JS File -->
-    <script src="/template/assets/js/main.js"></script>
-
-</body>
-
-</html>
+    </section>
+@endsection

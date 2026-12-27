@@ -1,53 +1,45 @@
-   <!-- ======= Sidebar ======= -->
-   <aside id="sidebar" class="sidebar">
+        <aside class="admin-sidebar" id="adminSidebar">
+            <nav class="admin-nav" aria-label="Navigasi dashboard">
+                <div class="admin-nav-label">Menu Utama</div>
 
-    <ul class="sidebar-nav" id="sidebar-nav">
-        <li class="nav-item">
-            <a class="nav-link  {{ Request::is('dashboard') ? 'active':'' }} collapsed " href="/dashboard">
-                <i class='bi bi-grid'></i>
-                <span>Dashboard</span>
-            </a>
-        </li><!-- End Dashboard Nav -->
+                <a href="{{ route('dashboard') }}" class="admin-nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                    <i class="bi bi-grid-1x2"></i><span>Dashboard</span>
+                </a>
+                <a href="{{ route('dashboard.posts.index') }}"
+                    class="admin-nav-link {{ request()->routeIs('dashboard.posts.index', 'dashboard.posts.show', 'dashboard.posts.edit') ? 'active' : '' }}">
+                    <i class="bi bi-file-earmark-text"></i><span>Artikel Saya</span>
+                </a>
+                <a href="{{ route('dashboard.posts.create') }}"
+                    class="admin-nav-link {{ request()->routeIs('dashboard.posts.create') ? 'active' : '' }}">
+                    <i class="bi bi-plus-square"></i><span>Tulis Artikel</span>
+                </a>
+                <a href="{{ route('posts.index') }}" class="admin-nav-link">
+                    <i class="bi bi-globe2"></i><span>Lihat Blog</span>
+                </a>
 
-        <li class="nav-item">
-            <a class="nav-link {{ Request::is('dashboard/posts*') ? 'active': '' }} collapsed" href="/dashboard/posts">
-                <i class='bi bi-book'></i>
-                <span>Article</span>
-            </a>
-        </li><!-- End Article Nav -->
+                @can('admin')
+                    <div class="admin-nav-label mt-3">Administrator</div>
 
+                    <a href="{{ route('dashboard.categories.index') }}"
+                        class="admin-nav-link {{ request()->routeIs('dashboard.categories.*') ? 'active' : '' }}">
+                        <i class="bi bi-tags"></i><span>Kategori</span>
+                    </a>
+                    <a href="{{ route('dashboard.allposts.index') }}"
+                        class="admin-nav-link {{ request()->routeIs('dashboard.allposts.*') ? 'active' : '' }}">
+                        <i class="bi bi-collection"></i><span>Semua Artikel</span>
+                    </a>
+                @endcan
+            </nav>
 
-@can('admin')
+            <div class="admin-sidebar-footer">
+                <div class="admin-user-chip">
+                    <span class="avatar-circle">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
+                    <div class="overflow-hidden">
+                        <div class="fw-semibold small text-truncate">{{ auth()->user()->name }}</div>
+                        <small>{{ auth()->user()->isAdmin() ? 'Administrator' : 'Author' }}</small>
+                    </div>
+                </div>
+            </div>
+        </aside>
 
-    <li class="nav-heading">Admin</li>
-
-    <li class="nav-item">
-        <a class="nav-link  {{ Request::is('dashboard/categories*') ? 'active':'' }} collapsed " href="/dashboard/categories">
-            <i class='bi bi-server'></i>
-            <span>Manajemen Categories</span>
-        </a>
-    </li>
-
-    <li class="nav-item">
-        <a class="nav-link  {{ Request::is('dashboard/allpost*') ? 'active':'' }} collapsed " href="/dashboard/allpost">
-            <i class='bi bi-server'></i>
-            <span>Manajemen Post</span>
-        </a>
-    </li><!-- End Dashboard Nav -->
-@endcan
-
-<li>
-    <form action="/logout" method="POST">
-        @csrf
-        <button type="submit" class="nav-link collapsed text-bold" href="#">
-            <i class="bi bi-box-arrow-right"></i>
-            <span> Logout</span>
-        </button>
-    </form>
-</li>
-</ul>
-
-
-</aside><!-- End Sidebar-->
-
-
+        <div class="admin-backdrop" id="adminBackdrop"></div>

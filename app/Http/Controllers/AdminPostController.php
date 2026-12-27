@@ -2,95 +2,45 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Post;
 use App\Models\Category;
-use Illuminate\Http\Request;
-use Illuminate\Routing\Controller;
-
+use App\Models\Post;
+use App\Models\User;
+use Illuminate\Support\Facades\Storage;
 
 class AdminPostController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function index()
     {
-        $allPosts = Post::all(); // Mengambil semua post
+        $filters = request()->only(['search', 'category', 'author']);
+
+        $posts = Post::with(['category', 'author'])
+            ->filter($filters)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate(10)
+            ->withQueryString();
+
         return view('dashboard.allpost.index', [
-            'allPosts' => $allPosts,
+            'title' => 'Manajemen Artikel',
+            'posts' => $posts,
+            'categories' => Category::withCount('posts')->orderBy('name')->get(),
+            'authors' => User::has('posts')->orderBy('name')->get(['id', 'name', 'username']),
+            'filters' => $filters,
         ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function create()
-    {
-        return view('dashboard.allposts.create', [
-            'categories' => Category::all(),
-            'title' => 'Create Post'
-        ]);
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
-    public function store(Request $request)
-    {
-        //
-    }
-
-    /**
-     * Display the specified resource.
-     *
-     * @param  \App\Models\Post  $post
-     * @return \Illuminate\Http\Response
-     */
-    public function show(Post $post)
-    {
-        return view('dashboard.allpost.show', [
-            'post' => $post
-        ]);
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  \App\Models\Post  $post
-     * @return \Illuminate\Http\Response
-     */
-    public function edit(Post $post)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \App\Models\Post  $post
-     * @return \Illuminate\Http\Response
-     */
-    public function update(Request $request, Post $post)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  \App\Models\Post  $post
-     * @return \Illuminate\Http\Response
-     */
     public function destroy(Post $post)
     {
-        //
+        $this->authorize('delete', $post);
+
+        if ($post->image) {
+            Storage::disk('public')->delete($post->image);
+        }
+
+        $post->delete();
+
+        return redirect()
+            ->route('dashboard.allposts.index')
+            ->with('success', 'Artikel berhasil dihapus.');
     }
 }

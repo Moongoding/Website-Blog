@@ -2,10 +2,11 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
-use App\Models\User;
 use App\Models\Category;
-use App\Models\Post;
+use App\Models\User;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
@@ -16,60 +17,56 @@ class DatabaseSeeder extends Seeder
      */
     public function run()
     {
+        $password = Hash::make(config('site.demo.admin.password', 'password'));
 
-        User::factory(5)->create();
+        // Administrator / owner
+        User::updateOrCreate(
+            ['email' => config('site.demo.admin.email', 'admin@blog.test')],
+            [
+                'name' => config('site.author.name', 'Krisma Mochamad Muldan'),
+                'username' => config('site.author.username', 'krisma'),
+                'password' => $password,
+                'is_admin' => true,
+                'email_verified_at' => now(),
+            ]
+        );
 
-        Category::create([
-            'name' => 'Web Programming',
-            'slug' => 'web-programming'
-        ]);
+        // Authors
+        $authors = [
+            ['name' => 'Raka Pratama', 'username' => 'raka', 'email' => 'raka@blog.test'],
+            ['name' => 'Salsabila Putri', 'username' => 'salsabila', 'email' => 'salsabila@blog.test'],
+            ['name' => 'Dimas Anggara', 'username' => 'dimas', 'email' => 'dimas@blog.test'],
+        ];
 
-        Category::create([
-            'name' => 'Personal',
-            'slug' => 'personal'
-        ]);
+        foreach ($authors as $author) {
+            User::updateOrCreate(
+                ['email' => $author['email']],
+                [
+                    'name' => $author['name'],
+                    'username' => $author['username'],
+                    'password' => $password,
+                    'is_admin' => false,
+                    'email_verified_at' => now(),
+                ]
+            );
+        }
 
-        Category::create([
-            'name' => 'Web Design',
-            'slug' => 'web-design'
-        ]);
+        // Categories
+        $categories = [
+            'Laravel',
+            'Web Programming',
+            'Web Design',
+            'Karier & Produktivitas',
+            'Personal',
+        ];
 
-        Post::factory(50)->create();
+        foreach ($categories as $name) {
+            Category::updateOrCreate(
+                ['slug' => Str::slug($name)],
+                ['name' => $name]
+            );
+        }
 
-        // Post::create([
-        //     'title' => 'Judul Pertama',
-        //     'slug' => 'judul-pertama',
-        //     'excerpt' => 'Lorem ipsum dolor sit amet consectetur adipisicing elit. Ex accusantium, maiores, cupiditate iusto ratione necessitatibus libero adipisci, debitis officia aut ab ducimus quaerat at et fugiat? Ullam facilis beatae ea!',
-        //     'body' => 'body Lorem ipsum dolor sit amet consectetur adipisicing elit. Ex accusantium, maiores, cupiditate iusto ratione necessitatibus libero adipisci, debitis officia aut ab ducimus quaerat at et fugiat? Ullam facilis beatae ea!',
-        //     'category_id' => 1,
-        //     'user_id' => 1,
-        // ]);
-
-        // Post::create([
-        //     'title' => 'Judul Kedua',
-        //     'slug' => 'judul-kedua',
-        //     'excerpt' => 'Lorem ipsum dolor sit amet consectetur adipisicing elit. Ex accusantium, maiores, cupiditate iusto ratione necessitatibus libero adipisci, debitis officia aut ab ducimus quaerat at et fugiat? Ullam facilis beatae ea!',
-        //     'body' => 'body Lorem ipsum dolor sit amet consectetur adipisicing elit. Ex accusantium, maiores, cupiditate iusto ratione necessitatibus libero adipisci, debitis officia aut ab ducimus quaerat at et fugiat? Ullam facilis beatae ea!',
-        //     'category_id' => 1,
-        //     'user_id' => 2,
-        // ]);
-
-        // Post::create([
-        //     'title' => 'Judul ketiga',
-        //     'slug' => 'judul-ketiga',
-        //     'excerpt' => 'Lorem ipsum dolor sit amet consectetur adipisicing elit. Ex accusantium, maiores, cupiditate iusto ratione necessitatibus libero adipisci, debitis officia aut ab ducimus quaerat at et fugiat? Ullam facilis beatae ea!',
-        //     'body' => 'body Lorem ipsum dolor sit amet consectetur adipisicing elit. Ex accusantium, maiores, cupiditate iusto ratione necessitatibus libero adipisci, debitis officia aut ab ducimus quaerat at et fugiat? Ullam facilis beatae ea!',
-        //     'category_id' => 2,
-        //     'user_id' => 1,
-        // ]);
-
-        // Post::create([
-        //     'title' => 'Judul Empat',
-        //     'slug' => 'judul-empat',
-        //     'excerpt' => 'Lorem ipsum dolor sit amet consectetur adipisicing elit. Ex accusantium, maiores, cupiditate iusto ratione necessitatibus libero adipisci, debitis officia aut ab ducimus quaerat at et fugiat? Ullam facilis beatae ea!',
-        //     'body' => 'body Lorem ipsum dolor sit amet consectetur adipisicing elit. Ex accusantium, maiores, cupiditate iusto ratione necessitatibus libero adipisci, debitis officia aut ab ducimus quaerat at et fugiat? Ullam facilis beatae ea!',
-        //     'category_id' => 2,
-        //     'user_id' => 2,
-        // ]);
+        $this->call(PostSeeder::class);
     }
 }

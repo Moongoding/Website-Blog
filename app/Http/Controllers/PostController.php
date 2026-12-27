@@ -5,67 +5,66 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Post;
 use App\Models\User;
-use Illuminate\Http\Request;
 
 class PostController extends Controller
 {
-    // public function index()
-    // {
-    //     $title = '';
-    //     if (request('category')) {
-    //         $category = Category::firstWhere('slug', request('category'));
-    //         $title = ' in ' . $category->name;
-    //     };
-
-    //     if (request('author')) {
-    //         $author = User::firstWhere('username', request('author'));
-    //         $title = ' by ' . $author->name;
-    //     };
-
-    //     return view('posts', [
-    //         "title" => "Article" . $title,
-    //         "active" => 'Blog',
-    //         // "posts" => Post::all()
-    //         "posts" => Post::latest()->filter(request(['search', 'category', 'author']))->paginate(7)->withQueryString()
-    //     ]);
     public function index()
     {
-        $title = '';
-        $categoryName = '';
-        $authorName = '';
+        $filters = request()->only(['search', 'category', 'author']);
 
-        if (request('category')) {
-            $category = Category::firstWhere('slug', request('category'));
-            $categoryName = $category ? $category->name : 'Category has been deleted';
-            $title = ' in ' . $categoryName;
+        $categoryName = !empty($filters['category'])
+            ? optional(Category::where('slug', $filters['category'])->first())->name
+            : null;
+
+        $authorName = !empty($filters['author'])
+            ? optional(User::where('username', $filters['author'])->first())->name
+            : null;
+
+        $title = 'Artikel';
+        if ($categoryName) {
+            $title .= ' dalam ' . $categoryName;
+        }
+        if ($authorName) {
+            $title .= ' oleh ' . $authorName;
         }
 
-        if (request('author')) {
-            $author = User::firstWhere('username', request('author'));
-            $authorName = $author ? $author->name : 'Author has been deleted';
-            $title = ' by ' . $authorName;
-        }
+        $posts = Post::with(['author', 'category'])
+            ->filter($filters)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate(9)
+            ->withQueryString();
+
+        $categories = Category::withCount('posts')->orderBy('name')->get();
+        $authors = User::has('posts')->orderBy('name')->get(['id', 'name', 'username']);
 
         return view('posts', [
-            "title" => "Article" . $title,
-            "active" => 'Blog',
-            "posts" => Post::latest()
-                ->with(['category', 'author'])
-                ->filter(request(['search', 'category', 'author']))
-                ->paginate(7)
-                ->withQueryString(),
-            "categoryName" => $categoryName,
-            "authorName" => $authorName,
+            'title' => $title,
+            'posts' => $posts,
+            'categories' => $categories,
+            'authors' => $authors,
+            'categoryName' => $categoryName,
+            'authorName' => $authorName,
+            'filters' => $filters,
         ]);
     }
 
-
-
     public function show(Post $post)
     {
+        $post->load(['author', 'category']);
+        $post->increment('views');
+
+        $relatedPosts = Post::with(['author', 'category'])
+            ->where('category_id', $post->category_id)
+            ->where('id', '!=', $post->id)
+            ->orderByDesc('created_at')
+            ->take(3)
+            ->get();
+
         return view('post', [
-            "title" => $post->title,
-            "post" => $post,
+            'title' => $post->title,
+            'post' => $post,
+            'relatedPosts' => $relatedPosts,
         ]);
     }
 }

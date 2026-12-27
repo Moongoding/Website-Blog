@@ -2,126 +2,77 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CategoryRequest;
 use App\Models\Category;
-use Illuminate\Http\Request;
-use App\Http\Controllers\Controller;
 use Cviebrock\EloquentSluggable\Services\SlugService;
+use Illuminate\Http\Request;
 
 class AdminCategoryController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function index()
     {
-        $this->authorize('admin');
         return view('dashboard.categories.index', [
-            'categories' => Category::all()
+            'title' => 'Manajemen Kategori',
+            'categories' => Category::withCount('posts')->orderBy('name')->get(),
         ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function create()
     {
         return view('dashboard.categories.create', [
-            'categories' => Category::all(),
-            'title' => 'Create Category'
+            'title' => 'Tambah Kategori',
         ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
-    public function store(Request $request)
+    public function store(CategoryRequest $request)
     {
-        $request->validate([
-            'name' => 'required|unique:categories|max:255',
-            'slug' => 'required|unique:categories|alpha_dash|max:255',
-        ]);
+        Category::create($request->validated());
 
-        Category::create([
-            'name' => $request->name,
-            'slug' => $request->slug,
-        ]);
-
-        return redirect('dashboard/categories')->with('Success', 'Category has been created.');
+        return redirect()
+            ->route('dashboard.categories.index')
+            ->with('success', 'Kategori berhasil dibuat.');
     }
 
-    /**
-     * Display the specified resource.
-     *
-     * @param  \App\Models\category  $category
-     * @return \Illuminate\Http\Response
-     */
-    public function show(category $category)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  \App\Models\category  $category
-     * @return \Illuminate\Http\Response
-     */
-    public function edit(category $category)
+    public function edit(Category $category)
     {
         return view('dashboard.categories.edit', [
+            'title' => 'Edit Kategori',
             'category' => $category,
-            'title' => 'Edit Category'
         ]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \App\Models\category  $category
-     * @return \Illuminate\Http\Response
-     */
-    public function update(Request $request, Category $category)
+    public function update(CategoryRequest $request, Category $category)
     {
-        $request->validate([
-            'name' => 'required|max:255',
-            'slug' => 'required|alpha_dash|max:255|unique:categories,slug,' . $category->id,
-        ]);
+        $category->update($request->validated());
 
-        $category->update([
-            'name' => $request->name,
-            'slug' => $request->slug,
-        ]);
-
-        return redirect()->route('categories.index')->with('Success', 'Category has been updated.');
+        return redirect()
+            ->route('dashboard.categories.index')
+            ->with('success', 'Kategori berhasil diperbarui.');
     }
 
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  \App\Models\category  $category
-     * @return \Illuminate\Http\Response
-     */
     public function destroy(Category $category)
     {
-        // $category->delete();
-        // return redirect('dashboard/categories')->with('Success', 'Category has been deleted!');
-        Category::destroy($category->id);
-        return redirect('dashboard/categories')->with('Success', 'Category has been deleted');
-    }
+        if ($category->posts()->exists()) {
+            return redirect()
+                ->route('dashboard.categories.index')
+                ->with('error', 'Kategori tidak dapat dihapus karena masih memiliki artikel.');
+        }
 
+        $category->delete();
+
+        return redirect()
+            ->route('dashboard.categories.index')
+            ->with('success', 'Kategori berhasil dihapus.');
+    }
 
     public function checkSlug(Request $request)
     {
+        $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+        ]);
+
         $slug = SlugService::createSlug(Category::class, 'slug', $request->name);
+
         return response()->json(['slug' => $slug]);
     }
 }

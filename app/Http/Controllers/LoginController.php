@@ -2,38 +2,56 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\LoginRequest;
 use Illuminate\Http\Request;
-use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 
 class LoginController extends Controller
 {
     public function index()
     {
         return view('login.index', [
-            'title' => 'Login',
-            'active' => 'login'
+            'title' => 'Masuk',
+            'active' => 'login',
         ]);
     }
 
-    public function authenticate(Request $request)
+    public function authenticate(LoginRequest $request)
     {
-        $credentials = $request->validate([
-            'email' => 'required|email',
-            'password' => 'required'
-        ]);
-        if (auth::attempt($credentials)) {
-            $request->session()->regenerate();
-            return redirect()->intended('/dashboard');
+        $credentials = $request->validated();
+        $throttleKey = Str::lower($credentials['email']) . '|' . $request->ip();
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+
+            return back()
+                ->withInput($request->only('email', 'remember'))
+                ->with('loginError', "Terlalu banyak percobaan login. Silakan coba lagi dalam {$seconds} detik.");
         }
-        return back()->with('loginError', 'Login Gagal, Periksa kembali email!');
+
+        if (Auth::attempt($credentials, $request->boolean('remember'))) {
+            RateLimiter::clear($throttleKey);
+            $request->session()->regenerate();
+
+            return redirect()->intended(route('dashboard'));
+        }
+
+        RateLimiter::hit($throttleKey, 60);
+
+        return back()
+            ->withInput($request->only('email', 'remember'))
+            ->with('loginError', 'Email atau password yang Anda masukkan salah.');
     }
 
     public function logout(Request $request)
     {
         Auth::logout();
+
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-        return redirect('/');
+
+        return redirect()->route('home')->with('success', 'Anda telah keluar.');
     }
 }
